@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: ev_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ev_admin
+      POSTGRES_PASSWORD: ev_secure_password
+      POSTGRES_DB: ev_charging_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ev_admin -d ev_charging_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ev_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ev_admin:ev_secure_password@db:5432/ev_charging_db
+      SECRET_KEY: change_this_to_a_super_secret_key_minimum_32_characters
+      OCPP_HOST: 0.0.0.0
+      OCPP_PORT: 9000
+    ports:
+      - "8000:8000"
+      - "9000:9000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ev_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
