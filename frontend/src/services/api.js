@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+if (!API_BASE) {
+  throw new Error('VITE_API_BASE_URL is not configured');
+}
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('access_token');
@@ -14,7 +19,7 @@ async function request(endpoint, options = {}) {
   };
 
   const response = await fetch(`${API_BASE}${endpoint}`, config);
-  
+
   if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh-token')) {
     // Attempt refresh token
     const refreshToken = localStorage.getItem('refresh_token');
